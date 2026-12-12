@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xóc Đĩa Giải Trí</title>
+  <title>Xóc Đĩa Giải Trí & Suy Diễn Cầu</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,17 +18,31 @@
       color: #fff;
       min-height: 100vh;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
+    }
+
+    .app-layout {
+      width: 100%;
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: minmax(340px, 1.35fr) minmax(300px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
     }
 
     .container {
       width: 100%;
-      max-width: 650px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     /* Header & Số dư */
@@ -66,7 +80,7 @@
     /* Khu vực Đĩa & Bát */
     .stage {
       position: relative;
-      height: 230px;
+      height: 225px;
       background: rgba(0, 0, 0, 0.25);
       border-radius: 16px;
       display: flex;
@@ -79,7 +93,7 @@
     .status-bar {
       position: absolute;
       top: 10px;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       padding: 5px 16px;
       border-radius: 20px;
       font-size: 14px;
@@ -87,6 +101,8 @@
       color: #2ecc71;
       border: 1px solid #2ecc71;
       z-index: 10;
+      text-align: center;
+      max-width: 94%;
     }
 
     .status-bar.open-phase {
@@ -94,9 +110,14 @@
       border-color: #f1c40f;
     }
 
+    .status-bar.shake-phase {
+      color: #ff9f43;
+      border-color: #ff9f43;
+    }
+
     .plate {
-      width: 150px;
-      height: 150px;
+      width: 146px;
+      height: 146px;
       background: radial-gradient(circle, #ffffff 60%, #bdc3c7 100%);
       border-radius: 50%;
       border: 6px solid #95a5a6;
@@ -104,9 +125,9 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       place-items: center;
-      padding: 24px;
+      padding: 22px;
       position: relative;
-      margin-top: 20px;
+      margin-top: 22px;
     }
 
     .coin {
@@ -126,18 +147,17 @@
       background: radial-gradient(circle at 30% 30%, #ffffff, #dcdde1);
     }
 
-    /* Cái bát úp */
     .bowl {
       position: absolute;
-      width: 162px;
-      height: 162px;
+      width: 158px;
+      height: 158px;
       background: radial-gradient(circle at 35% 35%, #5dade2, #1b4f72);
       border-radius: 50%;
       border: 5px solid #d4ac0d;
       box-shadow: 0 12px 25px rgba(0, 0, 0, 0.8);
       top: 50%;
       left: 50%;
-      transform: translate(-50%, -42%);
+      transform: translate(-50%, -40%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -155,15 +175,15 @@
     }
 
     .bowl.shaking {
-      animation: shake 0.4s infinite;
+      animation: shake 0.28s infinite;
     }
 
     @keyframes shake {
-      0% { transform: translate(-50%, -42%) rotate(0deg); }
-      25% { transform: translate(-56%, -45%) rotate(-8deg); }
-      50% { transform: translate(-44%, -39%) rotate(8deg); }
-      75% { transform: translate(-54%, -40%) rotate(-5deg); }
-      100% { transform: translate(-50%, -42%) rotate(0deg); }
+      0% { transform: translate(-50%, -40%) rotate(0deg); }
+      25% { transform: translate(-57%, -44%) rotate(-9deg); }
+      50% { transform: translate(-43%, -37%) rotate(9deg); }
+      75% { transform: translate(-55%, -38%) rotate(-6deg); }
+      100% { transform: translate(-50%, -40%) rotate(0deg); }
     }
 
     /* Bàn cược */
@@ -177,11 +197,10 @@
       background: rgba(0, 0, 0, 0.35);
       border: 2px solid rgba(255, 255, 255, 0.25);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       text-align: center;
       cursor: pointer;
       transition: all 0.15s;
-      position: relative;
     }
 
     .bet-box:hover {
@@ -198,7 +217,7 @@
     .bet-title {
       font-size: 18px;
       font-weight: bold;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .bet-title.chan { color: #ff6b6b; }
@@ -210,7 +229,7 @@
     }
 
     .bet-amount {
-      margin-top: 6px;
+      margin-top: 5px;
       font-size: 15px;
       font-weight: bold;
       color: #f1c40f;
@@ -244,8 +263,8 @@
     }
 
     .chip {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       border: 3px dashed #fff;
       display: flex;
@@ -318,95 +337,292 @@
 
     .hist-dot.C { background: #e74c3c; border: 1px solid #ff9ff3; }
     .hist-dot.L { background: #2980b9; border: 1px solid #48dbfb; }
+
+    /* Bảng suy diễn cầu bên cạnh */
+    .predictor-panel {
+      background: rgba(0, 0, 0, 0.48);
+      border: 1px solid rgba(241, 196, 15, 0.55);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .predictor-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #f1c40f;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .predictor-sub {
+      font-size: 12px;
+      color: #bdc3c7;
+      line-height: 1.4;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: bold;
+      color: #ecf0f1;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slots-10 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .slot-btn {
+      height: 44px;
+      border-radius: 10px;
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .slot-btn small {
+      font-size: 10px;
+      opacity: 0.75;
+      font-weight: normal;
+    }
+
+    .slot-btn.active-slot {
+      border-color: #f1c40f;
+      box-shadow: 0 0 10px rgba(241, 196, 15, 0.45);
+    }
+
+    .slot-btn.C {
+      background: #e74c3c;
+      border: 2px solid #ff9ff3;
+    }
+
+    .slot-btn.L {
+      background: #2980b9;
+      border: 2px solid #48dbfb;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .key-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: none;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+
+    .key-btn:hover { opacity: 0.9; }
+    .key-c { background: #e74c3c; }
+    .key-l { background: #2980b9; }
+    .key-sync { background: #16a085; }
+    .key-clr { background: #5d6d7e; }
+
+    .pattern-badge {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      border-left: 3px solid #f1c40f;
+    }
+
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .forecast-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .f-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .f-badge.C { background: #e74c3c; }
+    .f-badge.L { background: #2980b9; }
+
+    .f-reason {
+      color: #d5dbdb;
+    }
+
+    .f-conf {
+      font-weight: bold;
+      color: #f1c40f;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <!-- Thanh số dư -->
-    <div class="header">
-      <div class="balance-box">💰 Số dư: <span id="balance">10,000</span></div>
-      <div style="font-size: 13px; color: #bdc3c7;">Phiên #<span id="round-id">1</span></div>
-      <button class="btn-reset" onclick="resetGame()">Nạp lại 10k</button>
+  <div class="app-layout">
+    <!-- CỘT TRÁI: GAME XÓC ĐĨA -->
+    <div class="container">
+      <div class="header">
+        <div class="balance-box">💰 Số dư: <span id="balance">10,000</span></div>
+        <div style="font-size: 13px; color: #bdc3c7;">Phiên #<span id="round-id">1</span></div>
+        <button class="btn-reset" onclick="resetGame()">Nạp lại 10k</button>
+      </div>
+
+      <div class="stage">
+        <div class="status-bar" id="status-bar">Đặt cược: 15s</div>
+        <div class="plate" id="plate">
+          <div class="coin red"></div>
+          <div class="coin white"></div>
+          <div class="coin red"></div>
+          <div class="coin white"></div>
+        </div>
+        <div class="bowl" id="bowl">XÓC ĐĨA</div>
+      </div>
+
+      <div class="bet-grid">
+        <div class="bet-box" id="box-CHAN" onclick="placeBet('CHAN')">
+          <div class="bet-title chan">CHẴN</div>
+          <div class="bet-odds">1 ăn 2 (4 Đỏ / 4 Trắng / 2 Đỏ 2 Trắng)</div>
+          <div class="bet-amount" id="bet-CHAN"></div>
+        </div>
+        <div class="bet-box" id="box-LE" onclick="placeBet('LE')">
+          <div class="bet-title le">LẺ</div>
+          <div class="bet-odds">1 ăn 2 (3 Đỏ 1 Trắng / 3 Trắng 1 Đỏ)</div>
+          <div class="bet-amount" id="bet-LE"></div>
+        </div>
+      </div>
+
+      <div class="sub-bets">
+        <div class="bet-box" id="box-4D" onclick="placeBet('4D')">
+          <div class="bet-title">4 ĐỎ</div>
+          <div class="bet-odds">1 ăn 12</div>
+          <div class="bet-amount" id="bet-4D"></div>
+        </div>
+        <div class="bet-box" id="box-4T" onclick="placeBet('4T')">
+          <div class="bet-title">4 TRẮNG</div>
+          <div class="bet-odds">1 ăn 12</div>
+          <div class="bet-amount" id="bet-4T"></div>
+        </div>
+        <div class="bet-box" id="box-3D1T" onclick="placeBet('3D1T')">
+          <div class="bet-title">3 ĐỎ 1 TRẮNG</div>
+          <div class="bet-odds">1 ăn 3.5</div>
+          <div class="bet-amount" id="bet-3D1T"></div>
+        </div>
+        <div class="bet-box" id="box-3T1D" onclick="placeBet('3T1D')">
+          <div class="bet-title">3 TRẮNG 1 ĐỎ</div>
+          <div class="bet-odds">1 ăn 3.5</div>
+          <div class="bet-amount" id="bet-3T1D"></div>
+        </div>
+      </div>
+
+      <div class="chips-bar">
+        <div class="chip active" data-val="10" onclick="selectChip(10, this)">10</div>
+        <div class="chip" data-val="50" onclick="selectChip(50, this)">50</div>
+        <div class="chip" data-val="100" onclick="selectChip(100, this)">100</div>
+        <div class="chip" data-val="500" onclick="selectChip(500, this)">500</div>
+        <div class="chip" data-val="1000" onclick="selectChip(1000, this)">1K</div>
+        <button class="btn-clear" onclick="clearBets()">Hủy cược</button>
+      </div>
+
+      <div class="history-panel">
+        <div class="history-header">
+          <span>📊 Lịch sử 20 phiên gần nhất</span>
+          <span>Chẵn: <strong id="count-chan" style="color:#ff6b6b">0</strong> | Lẻ: <strong id="count-le" style="color:#4ecdc4">0</strong></span>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </div>
     </div>
 
-    <!-- Khu vực Đĩa và Bát -->
-    <div class="stage">
-      <div class="status-bar" id="status-bar">Đặt cược: 15s</div>
-      <div class="plate" id="plate">
-        <div class="coin red"></div>
-        <div class="coin white"></div>
-        <div class="coin red"></div>
-        <div class="coin white"></div>
+    <!-- CỘT PHẢI: SUY DIỄN CẦU 10 Ô -> 10 CÂY TIẾP THEO -->
+    <div class="predictor-panel">
+      <div>
+        <div class="predictor-title">
+          <span>🔮 Suy Diễn Cầu (10 → 10)</span>
+          <span id="summary-ratio" style="font-size:12px; color:#2ecc71;">C: 50% | L: 50%</span>
+        </div>
+        <p class="predictor-sub">
+          Nhập tối đa 10 cây cầu vào các ô bên dưới (C = Chẵn, L = Lẻ). Hệ thống suy diễn 10 cây kế tiếp theo các mẫu cầu bệt, 1-1 và cầu nhịp 2-2 / 3-3.
+        </p>
       </div>
-      <div class="bowl" id="bowl">XÓC ĐĨA</div>
-    </div>
 
-    <!-- Cửa cược chính: Chẵn / Lẻ -->
-    <div class="bet-grid">
-      <div class="bet-box" id="box-CHAN" onclick="placeBet('CHAN')">
-        <div class="bet-title chan">CHẴN</div>
-        <div class="bet-odds">1 ăn 2 (4 Đỏ / 4 Trắng / 2 Đỏ 2 Trắng)</div>
-        <div class="bet-amount" id="bet-CHAN"></div>
+      <div>
+        <div class="section-label">
+          <span>1. Nhập chuỗi cầu (10 ô)</span>
+          <span id="filled-count" style="color:#f1c40f;">Đã nhập: 0/10</span>
+        </div>
+        <div class="slots-10" id="slots-10"></div>
       </div>
-      <div class="bet-box" id="box-LE" onclick="placeBet('LE')">
-        <div class="bet-title le">LẺ</div>
-        <div class="bet-odds">1 ăn 2 (3 Đỏ 1 Trắng / 3 Trắng 1 Đỏ)</div>
-        <div class="bet-amount" id="bet-LE"></div>
-      </div>
-    </div>
 
-    <!-- Cửa cược vị -->
-    <div class="sub-bets">
-      <div class="bet-box" id="box-4D" onclick="placeBet('4D')">
-        <div class="bet-title">4 ĐỎ</div>
-        <div class="bet-odds">1 ăn 12</div>
-        <div class="bet-amount" id="bet-4D"></div>
+      <div class="keypad">
+        <button class="key-btn key-c" onclick="inputOutcome('C')">+ Chẵn (C)</button>
+        <button class="key-btn key-l" onclick="inputOutcome('L')">+ Lẻ (L)</button>
+        <button class="key-btn key-sync" onclick="syncFromHistory()">Lấy lịch sử</button>
+        <button class="key-btn key-clr" onclick="clearPredictor()">Xóa hết</button>
       </div>
-      <div class="bet-box" id="box-4T" onclick="placeBet('4T')">
-        <div class="bet-title">4 TRẮNG</div>
-        <div class="bet-odds">1 ăn 12</div>
-        <div class="bet-amount" id="bet-4T"></div>
-      </div>
-      <div class="bet-box" id="box-3D1T" onclick="placeBet('3D1T')">
-        <div class="bet-title">3 ĐỎ 1 TRẮNG</div>
-        <div class="bet-odds">1 ăn 3.5</div>
-        <div class="bet-amount" id="bet-3D1T"></div>
-      </div>
-      <div class="bet-box" id="box-3T1D" onclick="placeBet('3T1D')">
-        <div class="bet-title">3 TRẮNG 1 ĐỎ</div>
-        <div class="bet-odds">1 ăn 3.5</div>
-        <div class="bet-amount" id="bet-3T1D"></div>
-      </div>
-    </div>
 
-    <!-- Chọn mức cược -->
-    <div class="chips-bar">
-      <div class="chip active" data-val="10" onclick="selectChip(10, this)">10</div>
-      <div class="chip" data-val="50" onclick="selectChip(50, this)">50</div>
-      <div class="chip" data-val="100" onclick="selectChip(100, this)">100</div>
-      <div class="chip" data-val="500" onclick="selectChip(500, this)">500</div>
-      <div class="chip" data-val="1000" onclick="selectChip(1000, this)">1K</div>
-      <button class="btn-clear" onclick="clearBets()">Hủy cược</button>
-    </div>
-
-    <!-- Lịch sử cầu -->
-    <div class="history-panel">
-      <div class="history-header">
-        <span>📊 Lịch sử 20 phiên gần nhất</span>
-        <span>Chẵn: <strong id="count-chan" style="color:#ff6b6b">0</strong> | Lẻ: <strong id="count-le" style="color:#4ecdc4">0</strong></span>
+      <div class="pattern-badge" id="pattern-summary">
+        Chưa đủ dữ liệu cầu — đang dùng mô hình cân bằng mặc định.
       </div>
-      <div class="history-list" id="history-list"></div>
+
+      <div>
+        <div class="section-label">
+          <span>2. Suy diễn 10 cây tiếp theo</span>
+          <span style="color:#bdc3c7; font-weight:normal; font-size:11px;">Tham khảo thuật toán</span>
+        </div>
+        <div class="forecast-list" id="forecast-list"></div>
+      </div>
     </div>
   </div>
 
   <script>
-    // Cấu hình thời gian
-    const BET_TIME = 15;   // 15 giây đặt cược
-    const SHAKE_TIME = 2;  // 2 giây xóc đĩa
-    const OPEN_TIME = 5;   // 5 giây mở bát xem kết quả (theo yêu cầu)
+    // Cấu hình thời gian (giây)
+    const BET_TIME = 15;   // 15s đặt cược
+    const SHAKE_TIME = 5;  // 5s xóc đĩa (theo yêu cầu)
+    const OPEN_TIME = 5;   // 5s mở bát
 
-    // Tỷ lệ trả thưởng (bao gồm cả vốn)
     const ODDS = {
       CHAN: 2,
       LE: 2,
@@ -425,6 +641,10 @@
     let phase = 'BETTING'; // BETTING | SHAKING | OPENED
     let timer = BET_TIME;
 
+    // Trạng thái bảng suy diễn 10 ô
+    let inputSlots = Array(10).fill(null); // 'C' | 'L' | null
+    let activeSlotIndex = 0;
+
     // DOM Elements
     const balanceEl = document.getElementById('balance');
     const roundEl = document.getElementById('round-id');
@@ -432,6 +652,9 @@
     const bowlEl = document.getElementById('bowl');
     const plateEl = document.getElementById('plate');
     const historyListEl = document.getElementById('history-list');
+    const slotsContainer = document.getElementById('slots-10');
+    const forecastListEl = document.getElementById('forecast-list');
+    const patternSummaryEl = document.getElementById('pattern-summary');
 
     function updateUI() {
       balanceEl.textContent = balance.toLocaleString('en-US');
@@ -487,11 +710,9 @@
       saveState();
     }
 
-    // Sinh kết quả 4 quân vị ngẫu nhiên (0: Trắng, 1: Đỏ)
     function rollCoins() {
       const coins = [];
       for (let i = 0; i < 4; i++) {
-        // Dùng crypto để ngẫu nhiên chuẩn hơn Math.random()
         const arr = new Uint32Array(1);
         window.crypto.getRandomValues(arr);
         coins.push(arr[0] % 2);
@@ -521,7 +742,6 @@
       else if (redCount === 3) winningDoors.push('3D1T');
       else if (redCount === 1) winningDoors.push('3T1D');
 
-      // Tính tiền thắng
       let totalWin = 0;
       winningDoors.forEach(door => {
         if (currentBets[door] > 0) {
@@ -532,7 +752,6 @@
 
       balance += totalWin;
 
-      // Lưu lịch sử cầu (tối đa 30 phiên)
       history.push({
         type: isEven ? 'C' : 'L',
         red: redCount
@@ -577,26 +796,240 @@
       historyListEl.scrollLeft = historyListEl.scrollWidth;
     }
 
-    // Vòng lặp chính của game (1 giây/lần)
+    /* ================= LOGIC SUY DIỄN CẦU 10 Ô -> 10 CÂY ================= */
+    function renderSlots() {
+      slotsContainer.innerHTML = '';
+      let filled = 0;
+
+      for (let i = 0; i < 10; i++) {
+        const val = inputSlots[i];
+        if (val) filled++;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `slot-btn ${val || ''} ${i === activeSlotIndex ? 'active-slot' : ''}`;
+        btn.innerHTML = `<span>${val || '—'}</span><small>Cây ${i + 1}</small>`;
+        btn.onclick = () => {
+          if (inputSlots[i] !== null) {
+            // Bấm vào ô đã có giá trị sẽ xóa ô đó và chọn lại ô đó
+            inputSlots[i] = null;
+          }
+          activeSlotIndex = i;
+          renderSlots();
+          computeForecast();
+        };
+        slotsContainer.appendChild(btn);
+      }
+
+      document.getElementById('filled-count').textContent = `Đã nhập: ${filled}/10`;
+    }
+
+    function inputOutcome(val) {
+      inputSlots[activeSlotIndex] = val;
+      if (activeSlotIndex < 9) {
+        activeSlotIndex++;
+      } else {
+        // Nếu đang ở ô cuối và đã đầy, tìm ô trống đầu tiên nếu có
+        const firstEmpty = inputSlots.findIndex(x => x === null);
+        if (firstEmpty !== -1) activeSlotIndex = firstEmpty;
+      }
+      renderSlots();
+      computeForecast();
+    }
+
+    function clearPredictor() {
+      inputSlots = Array(10).fill(null);
+      activeSlotIndex = 0;
+      renderSlots();
+      computeForecast();
+    }
+
+    function syncFromHistory() {
+      const recent = history.slice(-10).map(h => h.type);
+      inputSlots = Array(10).fill(null);
+      for (let i = 0; i < recent.length; i++) {
+        inputSlots[i] = recent[i];
+      }
+      activeSlotIndex = recent.length < 10 ? recent.length : 9;
+      renderSlots();
+      computeForecast();
+    }
+
+    function opposite(val) {
+      return val === 'C' ? 'L' : 'C';
+    }
+
+    // Phân tích các mẫu cầu điển hình trong Xóc Đĩa để suy diễn 10 cây kế tiếp
+    function computeForecast() {
+      const seq = inputSlots.filter(x => x === 'C' || x === 'L');
+      forecastListEl.innerHTML = '';
+
+      if (seq.length === 0) {
+        patternSummaryEl.textContent = 'Chưa có dữ liệu cầu — đang suy diễn xen kẽ cân bằng 50/50.';
+        document.getElementById('summary-ratio').textContent = 'C: 50% | L: 50%';
+        for (let step = 1; step <= 10; step++) {
+          const pick = step % 2 === 1 ? 'C' : 'L';
+          appendForecastRow(step, pick, 'Cầu đều mặc định', 50);
+        }
+        return;
+      }
+
+      // Tính độ dài chuỗi bệt cuối cùng
+      const last = seq[seq.length - 1];
+      let streak = 1;
+      for (let i = seq.length - 2; i >= 0; i--) {
+        if (seq[i] === last) streak++;
+        else break;
+      }
+
+      // Kiểm tra cầu 1-1 (đảo liên tục)
+      let is11 = false;
+      if (seq.length >= 3) {
+        is11 = true;
+        for (let i = seq.length - 1; i >= 1; i--) {
+          if (seq[i] === seq[i - 1]) {
+            is11 = false;
+            break;
+          }
+        }
+      }
+
+      // Kiểm tra nhịp 2-2 gần cuối (ví dụ C,C,L,L hoặc L,L,C,C)
+      const has22 = seq.length >= 4 &&
+        seq[seq.length - 4] === seq[seq.length - 3] &&
+        seq[seq.length - 2] === seq[seq.length - 1] &&
+        seq[seq.length - 3] !== seq[seq.length - 2];
+
+      let detectedText = '';
+      if (streak >= 3) {
+        detectedText = `Phát hiện cầu bệt ${last === 'C' ? 'Chẵn' : 'Lẻ'} (${streak} cây) — ưu tiên bám bệt ngắn rồi cân nhắc bẻ cầu.`;
+      } else if (is11) {
+        detectedText = `Phát hiện cầu 1-1 (đảo chiều liên tục ${seq.length} cây) — suy diễn bám nhịp đảo.`;
+      } else if (has22) {
+        detectedText = `Phát hiện cầu nhịp 2-2 — suy diễn tiếp nối nhịp cặp 2 cây.`;
+      } else {
+        const cCount = seq.filter(x => x === 'C').length;
+        const lCount = seq.length - cCount;
+        detectedText = `Chuỗi ${seq.length} cây (${cCount} Chẵn / ${lCount} Lẻ) — kết hợp bắt bệt, cầu 1-1 và cân bằng tỷ lệ.`;
+      }
+      patternSummaryEl.textContent = detectedText;
+
+      // Mô phỏng 10 bước tiếp theo dựa trên chuỗi động
+      const sim = [...seq];
+      let chanPred = 0;
+
+      for (let step = 1; step <= 10; step++) {
+        const curLast = sim[sim.length - 1];
+        let curStreak = 1;
+        for (let i = sim.length - 2; i >= 0; i--) {
+          if (sim[i] === curLast) curStreak++;
+          else break;
+        }
+
+        const prev1 = sim.length >= 2 ? sim[sim.length - 2] : null;
+        const prev2 = sim.length >= 3 ? sim[sim.length - 3] : null;
+        const prev3 = sim.length >= 4 ? sim[sim.length - 4] : null;
+
+        let pred = curLast;
+        let reason = '';
+        let conf = 55;
+
+        if (sim.length >= 3 && curLast !== prev1 && prev1 !== prev2) {
+          // Đang đi cầu 1-1
+          pred = opposite(curLast);
+          reason = 'Cầu 1-1 (đảo nhịp)';
+          conf = Math.max(54, 66 - step * 1);
+        } else if (sim.length >= 4 && prev3 === prev2 && prev1 === curLast && prev2 !== curLast && curStreak === 1) {
+          // Vừa mở nhịp đôi mới (VD: C, C, L -> cây tiếp theo dễ ra L để thành 2-2)
+          pred = curLast;
+          reason = 'Cầu nhịp 2-2 (hoàn thiện cặp)';
+          conf = 63;
+        } else if (curStreak === 2) {
+          // Đang có 2 cây giống nhau: dễ đi tiếp bệt 3 hoặc bẻ sang 2-2
+          pred = curLast;
+          reason = 'Theo cầu bệt / nhịp đôi';
+          conf = 60;
+        } else if (curStreak >= 3) {
+          // Bệt đã dài >= 3: các cây sát đầu dễ theo bệt, xa hơn tăng khả năng bẻ cầu
+          if (curStreak <= 4 && step <= 2) {
+            pred = curLast;
+            reason = `Bám cầu bệt (${curStreak} nhịp)`;
+            conf = 58;
+          } else {
+            pred = opposite(curLast);
+            reason = `Cầu bệt dài (${curStreak}) dễ bẻ`;
+            conf = 57;
+          }
+        } else {
+          // Trường hợp còn lại: cân bằng tỷ lệ C/L trong chuỗi
+          const cNum = sim.filter(x => x === 'C').length;
+          const lNum = sim.length - cNum;
+          if (cNum > lNum + 1) {
+            pred = 'L';
+            reason = 'Cân bằng cầu (Lẻ thiếu nhịp)';
+            conf = 56;
+          } else if (lNum > cNum + 1) {
+            pred = 'C';
+            reason = 'Cân bằng cầu (Chẵn thiếu nhịp)';
+            conf = 56;
+          } else {
+            pred = opposite(curLast);
+            reason = 'Đổi nhịp giao cầu';
+            conf = 53;
+          }
+        }
+
+        if (pred === 'C') chanPred++;
+        sim.push(pred);
+        appendForecastRow(step, pred, reason, conf);
+      }
+
+      const cPct = chanPred * 10;
+      const lPct = 100 - cPct;
+      document.getElementById('summary-ratio').textContent = `C: ${cPct}% | L: ${lPct}%`;
+    }
+
+    function appendForecastRow(step, pick, reason, conf) {
+      const row = document.createElement('div');
+      row.className = 'forecast-row';
+      const name = pick === 'C' ? 'Chẵn' : 'Lẻ';
+      row.innerHTML = `
+        <div class="forecast-left">
+          <span class="f-badge ${pick}">${pick}</span>
+          <div>
+            <strong>Cây +${step}: ${name}</strong>
+            <div class="f-reason">${reason}</div>
+          </div>
+        </div>
+        <span class="f-conf">~${conf}%</span>
+      `;
+      forecastListEl.appendChild(row);
+    }
+
+    // Vòng lặp game (1 giây/lần)
     function gameLoop() {
       if (phase === 'BETTING') {
-        statusBar.classList.remove('open-phase');
+        statusBar.classList.remove('open-phase', 'shake-phase');
         statusBar.textContent = `⏳ Đặt cược: ${timer}s`;
         timer--;
 
         if (timer < 0) {
           phase = 'SHAKING';
-          timer = SHAKE_TIME;
+          timer = SHAKE_TIME; // 5 giây xóc đĩa
           bowlEl.classList.add('shaking');
-          statusBar.textContent = `🎲 Đang xóc đĩa...`;
+          statusBar.classList.add('shake-phase');
+          statusBar.textContent = `🎲 Đang xóc đĩa... (${timer}s)`;
         }
       } else if (phase === 'SHAKING') {
-        timer--;
-        if (timer < 0) {
-          // Chuyển sang pha MỞ BÁT 5 GIÂY
+        if (timer > 0) {
+          statusBar.textContent = `🎲 Đang xóc đĩa... (${timer}s)`;
+          timer--;
+        } else {
+          // Hết 5s xóc -> Mở bát trong 5s
           phase = 'OPENED';
           timer = OPEN_TIME;
           bowlEl.classList.remove('shaking');
+          statusBar.classList.remove('shake-phase');
 
           const coins = rollCoins();
           renderCoins(coins);
@@ -606,15 +1039,14 @@
           statusBar.classList.add('open-phase');
           const winMsg = res.win > 0 ? ` | +${res.win.toLocaleString('en-US')}` : '';
           statusBar.textContent = `🎉 ${res.text}${winMsg} (${timer}s)`;
+          timer--;
         }
       } else if (phase === 'OPENED') {
-        timer--;
-        if (timer > 0) {
-          // Cập nhật đếm ngược 5s mở bát
-          const currentText = statusBar.textContent.replace(/\(\d+s\)/, `(${timer}s)`);
-          statusBar.textContent = currentText;
+        if (timer >= 0) {
+          statusBar.textContent = statusBar.textContent.replace(/\(\d+s\)/, `(${timer}s)`);
+          timer--;
         } else {
-          // Hết 5s mở bát -> Úp bát & bắt đầu phiên mới
+          // Hết 5s mở bát -> Sang phiên mới
           phase = 'BETTING';
           timer = BET_TIME;
           roundId++;
@@ -629,6 +1061,8 @@
 
     // Khởi chạy
     updateUI();
+    renderSlots();
+    computeForecast();
     setInterval(gameLoop, 1000);
   </script>
 </body>
