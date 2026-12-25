@@ -82,7 +82,6 @@
     }
 
     .btn-sm:hover { opacity: 0.9; }
-    .btn-pause { background: #2980b9; }
     .btn-reset { background: #e74c3c; }
 
     /* Khu vực Đĩa & Bát */
@@ -192,6 +191,41 @@
       50% { transform: translate(-43%, -37%) rotate(9deg); }
       75% { transform: translate(-55%, -38%) rotate(-6deg); }
       100% { transform: translate(-50%, -40%) rotate(0deg); }
+    }
+
+    /* Thanh điều khiển thủ công */
+    .control-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .btn-shake {
+      background: linear-gradient(135deg, #f39c12, #e67e22);
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s, opacity 0.15s;
+    }
+
+    .btn-shake:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    .btn-shake.next-round {
+      background: linear-gradient(135deg, #2ecc71, #27ae60);
+    }
+
+    .btn-shake:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
     }
 
     /* Bàn cược */
@@ -317,7 +351,8 @@
       font-weight: bold;
     }
 
-    .btn-clear:hover { background: #95a5a6; }
+    .btn-clear:hover:not(:disabled) { background: #95a5a6; }
+    .btn-clear:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Lịch sử cầu */
     .history-panel {
@@ -536,13 +571,12 @@
         <div class="balance-box">💰 Số dư: <span id="balance">10,000</span></div>
         <div style="font-size: 13px; color: #bdc3c7;">Phiên #<span id="round-id">1</span></div>
         <div class="header-actions">
-          <button class="btn-sm btn-pause" id="btn-pause" onclick="togglePause()">Tạm dừng</button>
           <button class="btn-sm btn-reset" onclick="resetGame()">Nạp lại 10k</button>
         </div>
       </div>
 
       <div class="stage">
-        <div class="status-bar" id="status-bar">⏳ Đặt cược: 5s</div>
+        <div class="status-bar" id="status-bar">✋ Đặt cược rồi bấm "Xóc đĩa"</div>
         <div class="plate" id="plate">
           <div class="coin red"></div>
           <div class="coin white"></div>
@@ -550,6 +584,11 @@
           <div class="coin white"></div>
         </div>
         <div class="bowl" id="bowl">XÓC ĐĨA</div>
+      </div>
+
+      <div class="control-bar">
+        <button class="btn-shake" id="btn-action" onclick="handleMainAction()">🎲 Xóc đĩa</button>
+        <button class="btn-clear" id="btn-clear" onclick="clearBets()">Hủy cược</button>
       </div>
 
       <div class="bet-area" id="bet-area">
@@ -596,7 +635,6 @@
         <div class="chip" data-val="100" onclick="selectChip(100, this)">100</div>
         <div class="chip" data-val="500" onclick="selectChip(500, this)">500</div>
         <div class="chip" data-val="1000" onclick="selectChip(1000, this)">1K</div>
-        <button class="btn-clear" onclick="clearBets()">Hủy cược</button>
       </div>
 
       <div class="history-panel">
@@ -655,10 +693,7 @@
   </div>
 
   <script>
-    // Cấu hình thời gian tối ưu (giây)
-    const BET_TIME = 5;    // 5s đặt cược
-    const SHAKE_TIME = 3;  // 3s xóc đĩa
-    const OPEN_TIME = 4;   // 4s mở bát xem kết quả
+    const SHAKE_DURATION_MS = 1200; // Thời gian rung bát khi bấm xóc
 
     const ODDS = {
       CHAN: 2,
@@ -687,9 +722,7 @@
     let selectedChip = 10;
     let currentBets = { CHAN: 0, LE: 0, '4D': 0, '4T': 0, '3D1T': 0, '3T1D': 0 };
     let phase = 'BETTING'; // BETTING | SHAKING | OPENED
-    let timer = BET_TIME;
-    let isPaused = false;
-    let openResultText = '';
+    let shakeTimeout = null;
 
     // Trạng thái bảng suy diễn 10 ô
     let inputSlots = Array(10).fill(null);
@@ -707,7 +740,8 @@
     const forecastListEl = document.getElementById('forecast-list');
     const patternSummaryEl = document.getElementById('pattern-summary');
     const autoSyncCheck = document.getElementById('auto-sync-check');
-    const pauseBtn = document.getElementById('btn-pause');
+    const actionBtn = document.getElementById('btn-action');
+    const clearBtn = document.getElementById('btn-clear');
 
     function updateUI() {
       balanceEl.textContent = balance.toLocaleString('en-US');
@@ -716,7 +750,24 @@
         const el = document.getElementById(`bet-${key}`);
         el.textContent = currentBets[key] > 0 ? currentBets[key].toLocaleString('en-US') : '';
       }
-      betAreaEl.classList.toggle('locked', phase !== 'BETTING' || isPaused);
+
+      const isBetting = phase === 'BETTING';
+      betAreaEl.classList.toggle('locked', !isBetting);
+      clearBtn.disabled = !isBetting;
+
+      actionBtn.classList.remove('next-round');
+      if (phase === 'BETTING') {
+        actionBtn.disabled = false;
+        actionBtn.textContent = '🎲 Xóc đĩa';
+      } else if (phase === 'SHAKING') {
+        actionBtn.disabled = true;
+        actionBtn.textContent = '⏳ Đang xóc...';
+      } else {
+        actionBtn.disabled = false;
+        actionBtn.textContent = '➡️ Ván mới';
+        actionBtn.classList.add('next-round');
+      }
+
       renderHistory();
     }
 
@@ -726,15 +777,6 @@
       localStorage.setItem('xd_round', roundId);
     }
 
-    function togglePause() {
-      isPaused = !isPaused;
-      pauseBtn.textContent = isPaused ? 'Tiếp tục' : 'Tạm dừng';
-      updateUI();
-      if (isPaused) {
-        statusBar.textContent = '⏸ Đang tạm dừng';
-      }
-    }
-
     function selectChip(val, el) {
       selectedChip = val;
       document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -742,7 +784,7 @@
     }
 
     function placeBet(door) {
-      if (phase !== 'BETTING' || isPaused) return;
+      if (phase !== 'BETTING') return;
       if (balance < selectedChip) {
         alert('Không đủ số dư!');
         return;
@@ -754,7 +796,7 @@
     }
 
     function clearBets() {
-      if (phase !== 'BETTING' || isPaused) return;
+      if (phase !== 'BETTING') return;
       let refund = 0;
       for (const key in currentBets) {
         refund += currentBets[key];
@@ -766,9 +808,14 @@
     }
 
     function resetGame() {
-      if (phase !== 'BETTING' || isPaused) return;
+      if (phase === 'SHAKING') return;
       balance = 10000;
       currentBets = { CHAN: 0, LE: 0, '4D': 0, '4T': 0, '3D1T': 0, '3T1D': 0 };
+      document.querySelectorAll('.bet-box').forEach(b => b.classList.remove('winner'));
+      bowlEl.classList.remove('opened', 'shaking');
+      phase = 'BETTING';
+      statusBar.classList.remove('open-phase', 'shake-phase');
+      statusBar.textContent = '✋ Đặt cược rồi bấm "Xóc đĩa"';
       updateUI();
       saveState();
     }
@@ -833,6 +880,56 @@
         text: labelMap[redCount],
         win: totalWin
       };
+    }
+
+    function handleMainAction() {
+      if (phase === 'BETTING') {
+        startManualShake();
+      } else if (phase === 'OPENED') {
+        startNextRound();
+      }
+    }
+
+    function startManualShake() {
+      if (phase !== 'BETTING') return;
+      phase = 'SHAKING';
+      document.querySelectorAll('.bet-box').forEach(b => b.classList.remove('winner'));
+      bowlEl.classList.remove('opened');
+      bowlEl.classList.add('shaking');
+      statusBar.classList.remove('open-phase');
+      statusBar.classList.add('shake-phase');
+      statusBar.textContent = '🎲 Đang xóc đĩa...';
+      updateUI();
+
+      clearTimeout(shakeTimeout);
+      shakeTimeout = setTimeout(() => {
+        bowlEl.classList.remove('shaking');
+        statusBar.classList.remove('shake-phase');
+
+        const coins = rollCoins();
+        renderCoins(coins);
+        const res = evaluateResult(coins);
+
+        phase = 'OPENED';
+        bowlEl.classList.add('opened');
+        statusBar.classList.add('open-phase');
+        const winMsg = res.win > 0 ? ` | +${res.win.toLocaleString('en-US')}` : '';
+        statusBar.textContent = `🎉 ${res.text}${winMsg} — bấm "Ván mới" để tiếp tục`;
+        updateUI();
+      }, SHAKE_DURATION_MS);
+    }
+
+    function startNextRound() {
+      if (phase !== 'OPENED') return;
+      roundId++;
+      currentBets = { CHAN: 0, LE: 0, '4D': 0, '4T': 0, '3D1T': 0, '3T1D': 0 };
+      document.querySelectorAll('.bet-box').forEach(b => b.classList.remove('winner'));
+      bowlEl.classList.remove('opened', 'shaking');
+      phase = 'BETTING';
+      statusBar.classList.remove('open-phase', 'shake-phase');
+      statusBar.textContent = '✋ Đặt cược rồi bấm "Xóc đĩa"';
+      updateUI();
+      saveState();
     }
 
     function renderHistory() {
@@ -980,6 +1077,7 @@
         const prev1 = sim.length >= 2 ? sim[sim.length - 2] : null;
         const prev2 = sim.length >= 3 ? sim[sim.length - 3] : null;
         const prev3 = sim.length >= 4 ? sim[sim.length - 4] : null;
+        const prev4 = sim.length >= 5 ? sim[sim.length - 5] : null;
 
         let pred = curLast;
         let reason = '';
@@ -989,10 +1087,14 @@
           pred = opposite(curLast);
           reason = 'Cầu 1-1 (đảo nhịp)';
           conf = Math.max(54, 66 - step);
-        } else if (sim.length >= 4 && prev3 === prev2 && prev1 === curLast && prev2 !== curLast && curStreak === 1) {
+        } else if (sim.length >= 5 && prev4 === prev3 && prev2 === prev1 && prev3 !== prev2 && curStreak === 1) {
           pred = curLast;
           reason = 'Cầu nhịp 2-2 (hoàn thiện cặp)';
           conf = 63;
+        } else if (sim.length >= 4 && prev3 === prev2 && prev1 === curLast && prev2 !== curLast && curStreak === 2) {
+          pred = opposite(curLast);
+          reason = 'Cầu nhịp 2-2 (đổi cặp)';
+          conf = 61;
         } else if (curStreak === 2) {
           pred = curLast;
           reason = 'Theo cầu bệt / nhịp đôi';
@@ -1052,65 +1154,6 @@
       forecastListEl.appendChild(row);
     }
 
-    // Vòng lặp game (1 giây/lần)
-    function gameLoop() {
-      if (isPaused) return;
-
-      if (phase === 'BETTING') {
-        statusBar.classList.remove('open-phase', 'shake-phase');
-        statusBar.textContent = `⏳ Đặt cược: ${timer}s`;
-        timer--;
-
-        if (timer < 0) {
-          phase = 'SHAKING';
-          timer = SHAKE_TIME; // 3 giây xóc đĩa
-          updateUI();
-          bowlEl.classList.add('shaking');
-          statusBar.classList.add('shake-phase');
-          statusBar.textContent = `🎲 Đang xóc đĩa... (${timer}s)`;
-          timer--;
-        }
-      } else if (phase === 'SHAKING') {
-        if (timer > 0) {
-          statusBar.textContent = `🎲 Đang xóc đĩa... (${timer}s)`;
-          timer--;
-        } else {
-          phase = 'OPENED';
-          timer = OPEN_TIME;
-          bowlEl.classList.remove('shaking');
-          statusBar.classList.remove('shake-phase');
-
-          const coins = rollCoins();
-          renderCoins(coins);
-          const res = evaluateResult(coins);
-
-          bowlEl.classList.add('opened');
-          statusBar.classList.add('open-phase');
-          const winMsg = res.win > 0 ? ` | +${res.win.toLocaleString('en-US')}` : '';
-          openResultText = `🎉 ${res.text}${winMsg}`;
-          statusBar.textContent = `${openResultText} (${timer}s)`;
-          timer--;
-        }
-      } else if (phase === 'OPENED') {
-        if (timer > 0) {
-          statusBar.textContent = `${openResultText} (${timer}s)`;
-          timer--;
-        } else {
-          phase = 'BETTING';
-          timer = BET_TIME; // 5 giây đặt cược vòng mới
-          roundId++;
-          currentBets = { CHAN: 0, LE: 0, '4D': 0, '4T': 0, '3D1T': 0, '3T1D': 0 };
-          document.querySelectorAll('.bet-box').forEach(b => b.classList.remove('winner'));
-          bowlEl.classList.remove('opened');
-          statusBar.classList.remove('open-phase');
-          statusBar.textContent = `⏳ Đặt cược: ${timer}s`;
-          timer--;
-          updateUI();
-          saveState();
-        }
-      }
-    }
-
     // Khởi chạy
     if (history.length > 0) {
       syncFromHistory();
@@ -1119,8 +1162,6 @@
       computeForecast();
     }
     updateUI();
-    timer = BET_TIME - 1;
-    setInterval(gameLoop, 1000);
   </script>
 </body>
 </html>
